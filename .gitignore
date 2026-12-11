@@ -1,0 +1,23 @@
+# Зависимости
+node_modules/
+
+# Переменные окружения (пример .env.example остаётся в репозитории)
+.env
+.env.*
+!.env.example
+
+# Сборка
+dist/
+build/
+
+# Виртуальные окружения Python
+.venv/
+venv/
+
+# Кэши и временные артефакты
+.npm-cache/
+.preview/
+*.local
+
+# Служебные файлы ОС
+.DS_Store
