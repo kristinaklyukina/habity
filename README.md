@@ -78,6 +78,16 @@ npm run test:coverage # прогон с отчётом о покрытии
 - `src/storage.test.ts`, `src/auth.test.ts`, `src/streaks.test.ts` — юнит-тесты чистой логики;
 - `src/App.test.tsx` — интеграционный сценарий, smoke-тест (вход → добавление привычки → отметка → сохранение после перезагрузки) и пограничные случаи.
 
+## CI (GitHub Actions)
+
+При каждом push в ветку `main` и при создании Pull Request в `main` автоматически запускается workflow `.github/workflows/ci.yml` (Node.js 26):
+
+1. установка зависимостей — `npm ci`;
+2. тесты — `npm run test:run`;
+3. проверка production-сборки — `npm run build`.
+
+Результат проверок виден на вкладке **Actions** репозитория: https://github.com/kristinaklyukina/habity/actions
+
 ## Документация
 
 - `PRD.md` — продуктовые требования;

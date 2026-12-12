@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout репозитория
+        uses: actions/checkout@v7
+
+      - name: Установка Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: npm
+
+      - name: Установка зависимостей
+        run: npm ci
+
+      - name: Запуск тестов
+        run: npm run test:run
+
+      - name: Production-сборка
+        run: npm run build
