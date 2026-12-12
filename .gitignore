@@ -10,6 +10,9 @@ node_modules/
 dist/
 build/
 
+# Отчёты о покрытии тестами
+coverage/
+
 # Виртуальные окружения Python
 .venv/
 venv/
