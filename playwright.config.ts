@@ -16,12 +16,6 @@ function isLocalPreview(value: string): boolean {
 
 const START_PREVIEW = !process.env.E2E_BASE_URL || isLocalPreview(BASE_URL);
 
-if (process.env.CI && (!process.env.E2E_EMAIL || !process.env.E2E_PASSWORD)) {
-  throw new Error(
-    "Для E2E в CI задайте E2E_EMAIL и E2E_PASSWORD — подтверждённый тестовый аккаунт Supabase.",
-  );
-}
-
 export default defineConfig({
   testDir: "./e2e",
   timeout: 60_000,

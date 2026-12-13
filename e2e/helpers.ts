@@ -10,10 +10,57 @@ export const PASSWORD = process.env.E2E_PASSWORD ?? "";
 export const CREDENTIALS_HINT =
   "Задайте E2E_EMAIL и E2E_PASSWORD — подтверждённый аккаунт из Supabase Dashboard.";
 
-/** Локально явно пропускает сценарии без аккаунта; в CI конфиг падает раньше. */
+export const WRITES_HINT =
+  "Пишущие E2E отключены. Задайте E2E_ALLOW_WRITES=1 только для отдельного тестового аккаунта.";
+
+/** Локально явно пропускает сценарии без аккаунта. */
 export function skipWithoutCredentials(): void {
   if (EMAIL && PASSWORD) return;
   test.skip(true, CREDENTIALS_HINT);
+}
+
+/** Защита от случайного создания данных: включается только явным флагом. */
+export function skipUnlessWritesAllowed(): void {
+  if (process.env.E2E_ALLOW_WRITES === "1") return;
+  test.skip(true, WRITES_HINT);
+}
+
+/** Пишущий сценарий требует и аккаунт, и явное разрешение на запись. */
+export function requireWriteTest(): void {
+  skipWithoutCredentials();
+  skipUnlessWritesAllowed();
+}
+
+/**
+ * Принимает только явно заданный внешний https-URL.
+ * Локальные адреса и http отклоняются, чтобы deployed-тест не пошёл на preview.
+ */
+export function readDeployedUrl(value: string | undefined): string | null {
+  if (!value) return null;
+
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("DEPLOYED_URL должен быть корректным URL.");
+  }
+
+  if (url.protocol !== "https:") {
+    throw new Error("DEPLOYED_URL должен использовать https://.");
+  }
+
+  const host = url.hostname.toLowerCase();
+  if (
+    host === "localhost" ||
+    host === "::1" ||
+    host === "[::1]" ||
+    host === "0.0.0.0" ||
+    host.startsWith("127.")
+  ) {
+    throw new Error("DEPLOYED_URL не должен указывать на локальный сервер.");
+  }
+
+  return url.toString();
 }
 
 /** Открывает приложение и ждёт экран входа. */

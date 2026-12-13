@@ -4,21 +4,31 @@ import {
   PASSWORD,
   expectTracker,
   openAuthScreen,
+  readDeployedUrl,
+  requireWriteTest,
   signIn,
   skipWithoutCredentials,
 } from "./helpers";
 
-/** Опубликованная версия Habity на Vercel. */
-const DEPLOYED_URL =
-  process.env.DEPLOYED_URL ?? process.env.E2E_BASE_URL ?? "https://habity-sigma.vercel.app";
+/**
+ * Опубликованная версия Habity на Vercel.
+ * Адрес должен быть задан явно через DEPLOYED_URL — только https, только внешний хост.
+ */
+const DEPLOYED_URL = readDeployedUrl(process.env.DEPLOYED_URL);
 
 /**
  * Проверка опубликованной версии по HTTPS: ошибка входа и основной сценарий
  * выполняются против реального адреса, а не локальной сборки.
+ *
+ * Read-only тесты работают без E2E_ALLOW_WRITES.
+ * Пишущие тесты требуют E2E_ALLOW_WRITES=1.
  */
 test.describe("Habity: опубликованная версия", () => {
   test("страница открывается по HTTPS и показывает форму входа", async ({ page }) => {
-    await expect(DEPLOYED_URL.startsWith("https://")).toBe(true);
+    if (!DEPLOYED_URL) {
+      test.skip(true, "DEPLOYED_URL не задан — задайте переменную окружения.");
+      return;
+    }
 
     await openAuthScreen(page, DEPLOYED_URL);
 
@@ -29,6 +39,11 @@ test.describe("Habity: опубликованная версия", () => {
   test("неверный пароль показывает понятную ошибку", async ({ page }) => {
     skipWithoutCredentials();
 
+    if (!DEPLOYED_URL) {
+      test.skip(true, "DEPLOYED_URL не задан — задайте переменную окружения.");
+      return;
+    }
+
     await openAuthScreen(page, DEPLOYED_URL);
     await signIn(page, EMAIL, "заведомо-неверный-пароль-123");
 
@@ -36,7 +51,12 @@ test.describe("Habity: опубликованная версия", () => {
   });
 
   test("вход и отметка привычки работают на боевом адресе", async ({ page }) => {
-    skipWithoutCredentials();
+    requireWriteTest();
+
+    if (!DEPLOYED_URL) {
+      test.skip(true, "DEPLOYED_URL не задан — задайте переменную окружения.");
+      return;
+    }
 
     await openAuthScreen(page, DEPLOYED_URL);
     await signIn(page, EMAIL, PASSWORD);

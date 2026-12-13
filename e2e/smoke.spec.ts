@@ -4,6 +4,7 @@ import {
   PASSWORD,
   expectTracker,
   openAuthScreen,
+  requireWriteTest,
   signIn,
   skipWithoutCredentials,
 } from "./helpers";
@@ -12,6 +13,9 @@ import {
  * Smoke-тест Habity: реальный вход в Supabase Auth, добавление привычки,
  * отметка, сохранение после перезагрузки и выход.
  * Адрес берётся из E2E_BASE_URL (по умолчанию — локальный preview).
+ *
+ * Read-only тесты (ошибка входа) работают без E2E_ALLOW_WRITES.
+ * Пишущие тесты (создание/удаление данных) требуют E2E_ALLOW_WRITES=1.
  */
 test.describe("Habity: основной сценарий", () => {
   test("неверный пароль показывает понятную ошибку", async ({ page }) => {
@@ -25,7 +29,7 @@ test.describe("Habity: основной сценарий", () => {
   });
 
   test("вход, добавление привычки и сохранение после обновления", async ({ page }) => {
-    skipWithoutCredentials();
+    requireWriteTest();
 
     await openAuthScreen(page);
     await signIn(page, EMAIL, PASSWORD);
@@ -51,7 +55,7 @@ test.describe("Habity: основной сценарий", () => {
   });
 
   test("выход возвращает к экрану входа и не показывает прежние данные", async ({ page }) => {
-    skipWithoutCredentials();
+    requireWriteTest();
 
     await openAuthScreen(page);
     await signIn(page, EMAIL, PASSWORD);
