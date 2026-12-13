@@ -1,3 +1,4 @@
+import { createUuid } from "./lib/ids";
 import { shiftISO, todayISO } from "./streaks";
 import type { Habit, Store } from "./types";
 
@@ -23,8 +24,8 @@ const SEED_SPECS: SeedSpec[] = [
 function createSeedHabits(): Habit[] {
   const createdAt = new Date().toISOString();
 
-  return SEED_SPECS.map((spec, index) => ({
-    id: `seed-${index + 1}`,
+  return SEED_SPECS.map((spec) => ({
+    id: createUuid(),
     title: spec.title,
     createdAt,
   }));

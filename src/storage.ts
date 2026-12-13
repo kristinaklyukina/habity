@@ -1,3 +1,4 @@
+import { createUuid } from "./lib/ids";
 import { createInitialStore } from "./seed";
 import { isValidISODate } from "./streaks";
 import type { DeletedHabit, Habit, Store } from "./types";
@@ -33,7 +34,8 @@ function normalizeHabit(value: unknown): Habit | null {
   return { id: habit.id, title: habit.title, createdAt, archivedAt };
 }
 
-function normalize(value: unknown): Store | null {
+/** Разбирает сохранённый набор данных; при повреждении возвращает null. */
+export function parseStore(value: unknown): Store | null {
   if (!value || typeof value !== "object") return null;
   const raw = value as Record<string, unknown>;
   if (raw.version !== 1) return null;
@@ -79,7 +81,7 @@ export function loadStoreResult(userKey: string): LoadStoreResult {
     const raw = window.localStorage.getItem(storageKey(userKey));
     if (!raw) return { store: createInitialStore(), recovered: false };
 
-    const normalized = normalize(JSON.parse(raw));
+    const normalized = parseStore(JSON.parse(raw));
     if (!normalized) return { store: createInitialStore(), recovered: true };
     return { store: normalized, recovered: false };
   } catch {
@@ -122,10 +124,7 @@ export function saveStore(userKey: string, store: Store): SaveResult {
 }
 
 export function createHabitId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return `habit-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  return createUuid();
 }
 
 export function toggleCheckin(store: Store, habitId: string, date: string): Store {

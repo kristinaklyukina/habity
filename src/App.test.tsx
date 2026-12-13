@@ -1,109 +1,80 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  getCurrentUser: vi.fn(),
+  subscribeToAuthChanges: vi.fn(),
+  signOutUser: vi.fn(),
+  readUrlAuthParams: vi.fn(),
+  clearAuthParamsFromUrl: vi.fn(),
+  isRecoveryUrl: vi.fn(),
+}));
+
+vi.mock("./lib/auth-session", () => ({
+  getCurrentUser: mocks.getCurrentUser,
+  subscribeToAuthChanges: mocks.subscribeToAuthChanges,
+  signOutUser: mocks.signOutUser,
+  readUrlAuthParams: mocks.readUrlAuthParams,
+  clearAuthParamsFromUrl: mocks.clearAuthParamsFromUrl,
+  isRecoveryUrl: mocks.isRecoveryUrl,
+}));
+
+vi.mock("./components/HabitApp", () => ({
+  default: ({ user }: { user: { name: string } }) => <p>{`трекер для ${user.name}`}</p>,
+}));
+
 import App from "./App";
-import { SESSION_KEY, buildUserKey } from "./auth";
-import { storageKey } from "./storage";
 
-async function loginAsAnna(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText("Имя"), "Аня");
-  await user.type(screen.getByLabelText("Пароль"), "1234");
-  await user.click(screen.getByRole("button", { name: "Войти" }));
-}
+type Handler = (event: string, user: unknown) => void;
+let handler: Handler | null = null;
 
-async function addHabit(user: ReturnType<typeof userEvent.setup>, title: string) {
-  await user.click(screen.getByRole("button", { name: "Привычки" }));
-  await user.type(screen.getByLabelText("Название новой привычки"), title);
-  await user.click(screen.getByRole("button", { name: "Добавить" }));
-  await user.click(screen.getByRole("button", { name: "Сегодня" }));
-}
-
-describe("Экран входа", () => {
-  it("показывает ошибку при пустых полях и не пускает дальше", async () => {
-    const user = userEvent.setup();
-    render(<App />);
-
-    await user.click(screen.getByRole("button", { name: "Войти" }));
-
-    expect(
-      await screen.findByText("Введите имя и пароль — оба поля обязательны."),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Сегодня" })).not.toBeInTheDocument();
+beforeEach(() => {
+  handler = null;
+  mocks.getCurrentUser.mockReset().mockResolvedValue(null);
+  mocks.subscribeToAuthChanges.mockReset().mockImplementation((fn: Handler) => {
+    handler = fn;
+    return () => {};
   });
+  mocks.signOutUser.mockReset().mockResolvedValue(undefined);
+  mocks.readUrlAuthParams.mockReset().mockReturnValue("");
+  mocks.clearAuthParamsFromUrl.mockReset();
+  mocks.isRecoveryUrl.mockReset().mockReturnValue(false);
 });
 
-describe("Основной пользовательский сценарий", () => {
-  it("вход → добавление привычки → отметка выполнения", async () => {
-    const user = userEvent.setup();
+describe("App: выбор экрана по состоянию сессии", () => {
+  it("без входа показывает экран авторизации", async () => {
     render(<App />);
 
-    await loginAsAnna(user);
-    expect(await screen.findByRole("heading", { name: "Сегодня" })).toBeInTheDocument();
-
-    await addHabit(user, "Прогулка");
-    expect(screen.getByText("Прогулка")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("checkbox", { name: "Отметить «Прогулка»" }));
-
-    expect(
-      screen.getByRole("checkbox", { name: "Снять отметку «Прогулка»" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("1 из 6")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Войти" })).toBeInTheDocument();
   });
-});
 
-describe("Smoke-тест: сохранение после обновления страницы", () => {
-  it("привычка и её отметка переживают перезагрузку", async () => {
-    const user = userEvent.setup();
-    const view = render(<App />);
+  it("с активной сессией показывает трекер привычек", async () => {
+    mocks.getCurrentUser.mockResolvedValue({ id: "u-1", email: "anya@example.com", name: "Аня" });
 
-    await loginAsAnna(user);
-    await screen.findByRole("heading", { name: "Сегодня" });
-
-    await addHabit(user, "Медитация");
-    await user.click(screen.getByRole("checkbox", { name: "Отметить «Медитация»" }));
-    expect(screen.getByText("1 из 6")).toBeInTheDocument();
-
-    // Имитация перезагрузки страницы: размонтируем и монтируем приложение заново.
-    // Данные и сессия должны остаться в localStorage.
-    view.unmount();
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "Сегодня" })).toBeInTheDocument();
-    expect(screen.getByText("Медитация")).toBeInTheDocument();
-    expect(
-      screen.getByRole("checkbox", { name: "Снять отметку «Медитация»" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("1 из 6")).toBeInTheDocument();
+    expect(await screen.findByText("трекер для Аня")).toBeInTheDocument();
   });
-});
 
-describe("Пограничные случаи", () => {
-  it("дубликат привычки не добавляется", async () => {
-    const user = userEvent.setup();
+  it("событие восстановления пароля показывает экран нового пароля", async () => {
     render(<App />);
+    await screen.findByRole("button", { name: "Войти" });
 
-    await loginAsAnna(user);
-    await screen.findByRole("heading", { name: "Сегодня" });
-
-    await user.click(screen.getByRole("button", { name: "Привычки" }));
-    await user.type(screen.getByLabelText("Название новой привычки"), "вода 2 ЛИТРА");
-    await user.click(screen.getByRole("button", { name: "Добавить" }));
+    act(() => handler?.("recovery", null));
 
     expect(
-      await screen.findByText("Такая привычка уже есть — в списке или в архиве."),
+      await screen.findByRole("button", { name: "Сохранить новый пароль" }),
     ).toBeInTheDocument();
   });
 
-  it("повреждённые сохранённые данные показывают уведомление о восстановлении", async () => {
-    const key = buildUserKey("Аня", "1234");
-    window.localStorage.setItem(SESSION_KEY, JSON.stringify({ key, name: "Аня" }));
-    window.localStorage.setItem(storageKey(key), "{ битый json");
-
+  it("выход возвращает на экран авторизации и не оставляет трекер", async () => {
+    mocks.getCurrentUser.mockResolvedValue({ id: "u-1", email: "anya@example.com", name: "Аня" });
     render(<App />);
+    await screen.findByText("трекер для Аня");
 
-    expect(
-      await screen.findByText(/Сохранённые данные не удалось прочитать/),
-    ).toBeInTheDocument();
+    act(() => handler?.("signedOut", null));
+
+    expect(await screen.findByRole("button", { name: "Войти" })).toBeInTheDocument();
+    expect(screen.queryByText(/трекер для/)).not.toBeInTheDocument();
   });
 });
