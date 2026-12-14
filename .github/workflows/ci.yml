@@ -57,7 +57,9 @@ jobs:
         timeout-minutes: 5
 
   post-deploy:
-    if: github.event.client_payload.environment == 'production'
+    if: >
+      github.event.client_payload.environment == 'production'
+      && contains(github.event.client_payload.url, 'habity-sigma.vercel.app')
     runs-on: ubuntu-latest
     permissions:
       contents: read
