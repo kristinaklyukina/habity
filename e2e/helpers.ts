@@ -93,7 +93,11 @@ export async function signOut(page: Page): Promise<void> {
   }
 
   // Пользователь авторизован — выполняем выход
-  await page.getByRole("button", { name: "Привычки", exact: true }).click();
+  // Явно ждём видимости кнопки «Привычки» с разумным таймаутом,
+  // чтобы не ждать 60 секунд при недоступном элементе.
+  const habitsButton = page.getByRole("button", { name: "Привычки", exact: true });
+  await habitsButton.waitFor({ state: "visible", timeout: 10_000 });
+  await habitsButton.click();
   await page.getByRole("button", { name: "Выйти", exact: true }).click();
   // Ждём, пока кнопка «Войти» станет видимой — это гарантирует, что переход завершён
   await expect(page.getByRole("button", { name: "Войти", exact: true })).toBeVisible();

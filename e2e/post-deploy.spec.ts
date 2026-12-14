@@ -58,9 +58,13 @@ test.describe("Habity: post-deploy smoke (read-only)", () => {
       await expect(page.getByRole("button", { name: "Войти", exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Сегодня" })).toHaveCount(0);
     } finally {
-      // Гарантированный выход независимо от результата теста.
-      // Если уже вышел — signOut завершится без действия.
-      await signOut(page);
+      // Гарантированный выход: если шаг 5 уже выполнился — signOut завершится без действия.
+      // Если тест упал раньше — не скрываем первоначальную ошибку.
+      try {
+        await signOut(page);
+      } catch {
+        // Уже вышел или не смогли выйти — не маскируем основную ошибку теста
+      }
     }
   });
 });
