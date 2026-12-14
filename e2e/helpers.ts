@@ -80,3 +80,21 @@ export async function signIn(page: Page, email: string, password: string): Promi
 export async function expectTracker(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "Сегодня" })).toBeVisible();
 }
+
+/** Выход из аккаунта: кликает «Привычки» → «Выйти», ждёт экран входа. Безопасно, если уже вышел. */
+export async function signOut(page: Page): Promise<void> {
+  // Проверяем, на экране ли уже форма входа
+  const signInButton = page.getByRole("button", { name: "Войти", exact: true });
+  const isOnAuthScreen = await signInButton.isVisible().catch(() => false);
+
+  if (isOnAuthScreen) {
+    // Уже на экране входа — ничего не делаем
+    return;
+  }
+
+  // Пользователь авторизован — выполняем выход
+  await page.getByRole("button", { name: "Привычки", exact: true }).click();
+  await page.getByRole("button", { name: "Выйти", exact: true }).click();
+  // Ждём, пока кнопка «Войти» станет видимой — это гарантирует, что переход завершён
+  await expect(page.getByRole("button", { name: "Войти", exact: true })).toBeVisible();
+}
