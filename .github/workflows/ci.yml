@@ -31,6 +31,9 @@ jobs:
   e2e-smoke:
     needs: test-and-build
     runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: https://example.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: example-publishable-key
     steps:
       - name: Checkout репозитория
         uses: actions/checkout@v7
