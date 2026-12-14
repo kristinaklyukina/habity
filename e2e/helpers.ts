@@ -65,7 +65,9 @@ export function readDeployedUrl(value: string | undefined): string | null {
 
 /** Открывает приложение и ждёт экран входа. */
 export async function openAuthScreen(page: Page, baseUrl?: string): Promise<void> {
-  await page.goto(baseUrl ?? "/");
+  await page.goto(baseUrl ?? "/", { waitUntil: "domcontentloaded" });
+  // Ждём монтирования React — контейнер появляется только после рендера AuthScreen.
+  await page.waitForSelector(".app.auth", { state: "visible", timeout: 30_000 });
   await expect(page.getByRole("button", { name: "Войти" })).toBeVisible();
 }
 
